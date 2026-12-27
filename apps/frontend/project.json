@@ -51,6 +51,9 @@
       "continuous": true,
       "executor": "@angular/build:dev-server",
       "defaultConfiguration": "development",
+      "readyWhen": {
+        "signal": true
+      },
       "configurations": {
         "production": {
           "buildTarget": "frontend:build:production"
@@ -68,7 +71,11 @@
         "buildTarget": "frontend:build",
         "staticFilePath": "dist/apps/frontend/browser",
         "spa": true
-      }
+      },
+      "readyWhen": {
+        "signal": true
+      },
+      "dependsOn": ["build"]
     }
   }
 }
