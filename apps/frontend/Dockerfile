@@ -1,5 +1,5 @@
 # Build context = repo root. Stage 1: build Angular with NX
-FROM node:24-alpine AS build
+FROM node:26-alpine AS build
 WORKDIR /repo
 COPY package.json package-lock.json nx.json tsconfig.base.json tsconfig.json ./
 COPY apps/frontend ./apps/frontend

@@ -1,6 +1,6 @@
 # Build context = repo root (needs libs/ + workspace config).
 # Stage 1: build the backend with NX
-FROM node:24-alpine AS build
+FROM node:26-alpine AS build
 WORKDIR /repo
 COPY package.json package-lock.json nx.json tsconfig.base.json tsconfig.json ./
 # Whole apps folder so the tsconfig reference graph is complete
@@ -13,7 +13,7 @@ RUN npx nx build backend
 RUN cd apps/backend/dist && npm install --omit=dev
 
 # Stage 2: slim runtime image (runs as the non-root user 'node')
-FROM node:24-alpine AS runtime
+FROM node:26-alpine AS runtime
 WORKDIR /app
 ENV NODE_ENV=production
 ENV PORT=3000
