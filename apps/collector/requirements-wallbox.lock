@@ -1,6 +1,6 @@
 # GENERATED - exact versions installed into the collector-wallbox image.
 # Edit requirements-wallbox.txt (the ranges), then regenerate with
 #   scripts/lock-collector-deps.sh wallbox
-asyncpg==0.31.0
-pymodbus==3.15.0
-python-dotenv==1.2.3
+asyncpg==0.32.0
+pymodbus==3.17.0
+python-dotenv==1.2.5
