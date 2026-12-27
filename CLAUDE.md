@@ -8,7 +8,7 @@ Full architecture, API table and deployment: see @README.md.
 
 ## Stack
 
-- **NX 23** monorepo (npm workspaces), TypeScript 6.0
+- **NX 24** monorepo (npm workspaces), TypeScript 6.0
 - `apps/backend` — NestJS 11, REST + WebSocket, `pg`
 - `apps/frontend` — Angular 22, ngx-echarts
 - `apps/collector` — Python (asyncio), **not** NX/Node — runs in the `venv`

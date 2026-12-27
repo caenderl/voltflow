@@ -50,5 +50,8 @@
       "style": "scss",
       "unitTestRunner": "none"
     }
+  },
+  "affected": {
+    "legacy": true
   }
 }
