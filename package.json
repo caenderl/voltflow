@@ -1,6 +1,6 @@
 {
   "name": "Voltflow",
-  "version": "1.5.2",
+  "version": "1.5.3",
   "license": "UNLICENSED",
   "scripts": {
     "db": "docker compose up -d db",
@@ -71,6 +71,6 @@
   },
   "overrides": {
     "form-data": "4.0.6",
-    "multer": "2.4.0"
+    "multer": "2.5.0"
   }
 }
