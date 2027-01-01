@@ -3,8 +3,9 @@ import { Component, computed, input } from '@angular/core';
 import type { BillingStatement } from '@org/shared-types';
 
 /**
- * The year's bottom line: energy, cost, revenue and the standing charge, plus
- * how well the year is anchored on hand-read stands. Kept separate from the
+ * The year's bottom line: energy, consumption cost and revenue, plus how well
+ * the year is anchored on hand-read stands. The standing charge is left to the
+ * month table. Kept separate from the
  * month table so the headline figures own their own responsive layout.
  */
 @Component({

@@ -44,7 +44,6 @@ export class BillingService {
       checkpoints,
       knots: await this.knots(new Date(window.from), new Date(window.to)),
       tariffs,
-      daysInYear: isLeapYear(year) ? 366 : 365,
     });
   }
 
@@ -191,8 +190,4 @@ export class BillingService {
       baseEurPerYear: numOrNull(r['base_eur_per_year']),
     }));
   }
-}
-
-function isLeapYear(year: number): boolean {
-  return (year % 4 === 0 && year % 100 !== 0) || year % 400 === 0;
 }

@@ -277,8 +277,8 @@ export interface TariffPeriod {
   /** Feed-in price in ct/kWh. */
   exportCtPerKwh: number | null;
   /**
-   * Standing charge (Grundpreis) in €/year. Charged pro rata by days and only
-   * by the billing statement — the day/week/month costs are consumption costs,
+   * Standing charge (Grundpreis) in €/year. Charged as a full twelfth per
+   * started month and only by the billing statement — the day/week/month costs are consumption costs,
    * where a daily share of a standing fee would be noise.
    */
   baseEurPerYear: number | null;
@@ -461,7 +461,7 @@ export interface BillingMonth {
   exportKwh: number;
   importCost: number;
   exportRevenue: number;
-  /** Share of the annual standing charge falling on this month. */
+  /** A twelfth of the annual standing charge, in full once the month has data. */
   baseFee: number;
   /**
    * importCost + baseFee — what the consumption contract costs for the month.

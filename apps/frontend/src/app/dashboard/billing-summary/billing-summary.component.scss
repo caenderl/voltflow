@@ -4,8 +4,8 @@
 
 /* Two cards, side by side, equal width and equal height: neither contract is
    subordinate to the other, and a shorter feed-in card would read as the lesser
-   of the two. The grid's default `stretch` does the sizing — the feed-in card
-   has fewer lines and simply ends in empty space. They stack on phones. */
+   of the two. The grid's default `stretch` does the sizing. They stack on
+   phones. */
 .contracts {
   display: grid;
   grid-template-columns: repeat(2, 1fr);
@@ -79,34 +79,6 @@
     .amount {
       color: var(--export);
     }
-  }
-}
-
-/* What the headline amount is made of — only the consumption card has more than
-   one component, so this block is absent on the feed-in card by design. */
-.breakdown {
-  margin: 0.75rem 0 0;
-  padding-top: 0.75rem;
-  border-top: 1px solid color-mix(in srgb, var(--outline) 70%, transparent);
-  display: flex;
-  flex-direction: column;
-  gap: 0.3rem;
-  font-size: 0.85rem;
-
-  div {
-    display: flex;
-    justify-content: space-between;
-    gap: 1rem;
-  }
-
-  dt {
-    color: var(--muted);
-  }
-
-  dd {
-    margin: 0;
-    color: var(--on-surface-var);
-    font-variant-numeric: tabular-nums;
   }
 }
 

@@ -37,8 +37,8 @@ export class BillingMonthsComponent {
           name: 'Kosten',
           color: CHART_COLORS.import,
           // importTotal, not importCost + baseFee recomputed here: the chart
-          // must show the same figure the table and the card do, and only the
-          // computation rounds it.
+          // must show the same figure the table does, and only the computation
+          // rounds it.
           data: months.map((m) => (m.hasData ? m.importTotal : null)),
         },
         {

@@ -44,7 +44,6 @@ function input(over: Partial<BillingInput> = {}): BillingInput {
     checkpoints: [],
     knots: [],
     tariffs: [TARIFF],
-    daysInYear: 365,
     ...over,
   };
 }
@@ -103,18 +102,18 @@ describe('computeBillingStatement', () => {
       }),
     );
 
-    // 200 kWh × 30 ct, minus 20 kWh × 8 ct, plus 31/365 of 144.86 €.
+    // 200 kWh × 30 ct, minus 20 kWh × 8 ct, plus a twelfth of 144.86 €.
     expect(s.months[0].importCost).toBe(60);
     expect(s.months[0].exportRevenue).toBe(1.6);
-    expect(s.months[0].baseFee).toBe(12.3);
+    expect(s.months[0].baseFee).toBe(12.07);
     // The consumption contract on its own: work price + standing charge, never
     // netted against the feed-in contract's revenue.
-    expect(s.months[0].importTotal).toBe(72.3);
-    expect(s.months[1].baseFee).toBe(11.11);
+    expect(s.months[0].importTotal).toBe(72.07);
+    expect(s.months[1].baseFee).toBe(12.07);
 
     expect(s.totals.importCost).toBe(180);
-    expect(s.totals.baseFee).toBe(23.41);
-    expect(s.totals.importTotal).toBe(203.41);
+    expect(s.totals.baseFee).toBe(24.14);
+    expect(s.totals.importTotal).toBe(204.14);
     expect(s.totals.exportRevenue).toBe(4.8);
     // Hand-verifiable: the total is what the printed month rows add up to, to
     // the cent. Compared loosely because summing two 2-decimal floats leaves
@@ -123,8 +122,8 @@ describe('computeBillingStatement', () => {
       s.months[0].importTotal + s.months[1].importTotal,
       2,
     );
-    // The promise the Bezug card makes: its two listed components add up to the
-    // amount printed above them, every month and for the year.
+    // The promise the month table makes: its two cost columns add up to the sum
+    // printed next to them, every month and for the year.
     for (const m of s.months) {
       expect(m.importTotal).toBeCloseTo(m.importCost + m.baseFee, 2);
     }
@@ -194,6 +193,22 @@ describe('computeBillingStatement', () => {
     // 19 days × 10 kWh at 30 ct + 12 days × 10 kWh at 40 ct.
     expect(s.months[0].importKwh).toBe(310);
     expect(s.months[0].importCost).toBe(57 + 48);
+  });
+
+  it('weights the base fee by days when the tariff changes inside a month', () => {
+    const s = computeBillingStatement(
+      input({
+        tariffs: [
+          { ...TARIFF, baseEurPerYear: 120 },
+          { ...TARIFF, at: at('2026-01-20T00:00:00Z'), baseEurPerYear: 240 },
+        ],
+        knots: uniformKnots('2026-01-01T00:00:00Z', 5, 10),
+      }),
+    );
+
+    // 19 of 31 days at 10 €/month, 12 at 20 €/month — the whole month, although
+    // only 5 days of it have data.
+    expect(s.months[0].baseFee).toBe(13.87);
   });
 
   it('falls back to a pro-rata split when the curve does not cover an interval', () => {
@@ -303,7 +318,7 @@ describe('computeBillingStatement', () => {
     expect(s.months[0].importCost).toBe(0);
   });
 
-  it('reports the covered part of a month and accrues the base fee only for it', () => {
+  it('reports the covered part of a month but charges the full base fee for it', () => {
     // What the running month looks like: the curve stops at the last reading,
     // and the month before the meter existed starts partway through.
     const s = computeBillingStatement(
@@ -315,9 +330,11 @@ describe('computeBillingStatement', () => {
     expect(s.months[6].importKwh).toBe(40); // July: 4 covered days
     expect(s.months[7].hasData).toBe(false); // August: not yet
 
-    // 7/365 and 4/365 of 144.86 € — not a full month each.
-    expect(s.months[5].baseFee).toBe(2.78);
-    expect(s.months[6].baseFee).toBe(1.59);
+    // Both months have started, so each costs a full twelfth of 144.86 €.
+    expect(s.months[4].baseFee).toBe(0);
+    expect(s.months[5].baseFee).toBe(12.07);
+    expect(s.months[6].baseFee).toBe(12.07);
+    expect(s.months[7].baseFee).toBe(0);
     expect(s.months[5].measuredShare).toBe(0);
   });
 

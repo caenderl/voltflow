@@ -61,8 +61,6 @@ export interface BillingInput {
   knots: CounterKnot[];
   /** Tariffs ordered ascending by `at`. */
   tariffs: BillingTariff[];
-  /** Days in `year` (365 or 366) — the divisor for the annual standing charge. */
-  daysInYear: number;
 }
 
 const MS_PER_DAY = 86_400_000;
@@ -121,12 +119,6 @@ interface Slice {
   importKwh: number;
   exportKwh: number;
   source: SliceSource;
-  /**
-   * Time the standing charge accrues over, in ms. The whole slice where a
-   * reading interval covers it, only the part with data where it does not —
-   * a month still running must not be charged a full month's base fee.
-   */
-  billedMs: number;
 }
 
 /**
@@ -150,7 +142,7 @@ interface Slice {
  * Those stretches are reported as `estimated` and kept out of `measuredShare`.
  */
 export function computeBillingStatement(input: BillingInput): BillingStatement {
-  const { monthStarts, checkpoints, knots, tariffs, daysInYear, year } = input;
+  const { monthStarts, checkpoints, knots, tariffs, year } = input;
   const yearStart = monthStarts[0];
   const yearEnd = monthStarts[monthStarts.length - 1];
 
@@ -167,7 +159,7 @@ export function computeBillingStatement(input: BillingInput): BillingStatement {
 
   const months = monthStarts
     .slice(0, 12)
-    .map((start, i) => monthOf(year, start, i, slices, checkpoints, daysInYear));
+    .map((start, i) => monthOf(year, start, i, slices, checkpoints));
 
   return {
     year,
@@ -202,8 +194,6 @@ interface Curve {
    * falling back to nothing.
    */
   covered(a: number, b: number, dir: Direction): number | null;
-  /** How much of a range the curve covers, in ms — 0 when it covers none. */
-  coveredSpan(a: number, b: number): number;
 }
 
 /**
@@ -248,12 +238,6 @@ function buildCurve(knots: CounterKnot[]): Curve {
       const lo = Math.max(a, knots[0].at);
       const hi = Math.min(b, knots[knots.length - 1].at);
       return hi > lo ? delta(lo, hi, dir) : null;
-    },
-    coveredSpan(a, b) {
-      if (knots.length < 2) return 0;
-      const lo = Math.max(a, knots[0].at);
-      const hi = Math.min(b, knots[knots.length - 1].at);
-      return Math.max(0, hi - lo);
     },
   };
 }
@@ -389,20 +373,19 @@ function fillSlice(
     const imp = curve.covered(slice.from, slice.to, 'import');
     const exp = curve.covered(slice.from, slice.to, 'export');
     if (imp === null && exp === null) {
-      return { ...slice, importKwh: 0, exportKwh: 0, source: 'none', billedMs: 0 };
+      return { ...slice, importKwh: 0, exportKwh: 0, source: 'none' };
     }
     return {
       ...slice,
       importKwh: (imp ?? 0) * (factors.import ?? 1),
       exportKwh: (exp ?? 0) * (factors.export ?? 1),
       source: 'estimated',
-      billedMs: curve.coveredSpan(slice.from, slice.to),
     };
   }
 
   // A backwards physical counter cannot be billed as consumption at all.
   if (!interval.validCounters) {
-    return { ...slice, importKwh: 0, exportKwh: 0, source: 'none', billedMs: 0 };
+    return { ...slice, importKwh: 0, exportKwh: 0, source: 'none' };
   }
 
   return {
@@ -410,7 +393,6 @@ function fillSlice(
     importKwh: interval.meterImportKwh * shareOf(slice, interval, curve, 'import'),
     exportKwh: interval.meterExportKwh * shareOf(slice, interval, curve, 'export'),
     source: 'measured',
-    billedMs: slice.to - slice.from,
   };
 }
 
@@ -444,7 +426,6 @@ function monthOf(
   index: number,
   slices: Slice[],
   checkpoints: BillingCheckpoint[],
-  daysInYear: number,
 ): BillingMonth {
   const own = slices.filter((s) => s.monthIndex === index);
   const withData = own.filter((s) => s.source !== 'none');
@@ -453,7 +434,6 @@ function monthOf(
   let exportKwh = 0;
   let importCost = 0;
   let exportRevenue = 0;
-  let baseFee = 0;
   let measured = 0;
   let total = 0;
 
@@ -462,14 +442,12 @@ function monthOf(
     exportKwh += s.exportKwh;
     importCost += (s.importKwh * (s.tariff?.importCtPerKwh ?? 0)) / 100;
     exportRevenue += (s.exportKwh * (s.tariff?.exportCtPerKwh ?? 0)) / 100;
-    // Pro rata by elapsed days: a standing charge accrues with time, so a month
-    // still running is charged only for the part that has data.
-    baseFee += ((s.tariff?.baseEurPerYear ?? 0) * (s.billedMs / MS_PER_DAY)) / daysInYear;
     total += s.importKwh + s.exportKwh;
     if (s.source === 'measured') measured += s.importKwh + s.exportKwh;
   }
 
   const monthEnd = own.length ? own[own.length - 1].to : start;
+  const baseFee = withData.length > 0 ? monthlyBaseFee(own, monthEnd - start) : 0;
   const rounded = {
     importKwh: round2(importKwh),
     exportKwh: round2(exportKwh),
@@ -487,6 +465,19 @@ function monthOf(
     measuredShare: total > 0 ? round4(measured / total) : 0,
     readings: checkpoints.filter((c) => c.at >= start && c.at < monthEnd).length,
   };
+}
+
+/**
+ * A started month costs a full twelfth of the annual standing charge, however
+ * little of it has passed or has data. `slices` is therefore the whole month:
+ * where the tariff changes inside it, each price counts for its share of days.
+ */
+function monthlyBaseFee(slices: Slice[], monthMs: number): number {
+  return slices.reduce(
+    (fee, s) =>
+      fee + ((s.tariff?.baseEurPerYear ?? 0) / 12) * ((s.to - s.from) / monthMs),
+    0,
+  );
 }
 
 /**
